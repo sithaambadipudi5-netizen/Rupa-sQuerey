@@ -2,6 +2,15 @@
 
 **RUPA's Query** is a full-stack, AI-powered interactive SQL learning platform built and designed by **Ambadipudi Rupavani**, a Computer Science & Engineering student at **Malla Reddy College of Engineering and Technology (MRCET)**.
 
+---
+
+## 🔗 Live Application Links
+
+- **🌐 Live Production / Shared App**: [https://ais-pre-z2h4bofprah275lmufmu3s-460816146050.asia-southeast1.run.app](https://ais-pre-z2h4bofprah275lmufmu3s-460816146050.asia-southeast1.run.app)
+- **🛠️ Development Preview App**: [https://ais-dev-z2h4bofprah275lmufmu3s-460816146050.asia-southeast1.run.app](https://ais-dev-z2h4bofprah275lmufmu3s-460816146050.asia-southeast1.run.app)
+
+---
+
 The platform provides a complete environment for learning, practicing, and mastering relational databases—featuring an in-browser WebAssembly SQL execution engine, a 12-module structured curriculum, 200+ auto-evaluated practice challenges, Gemini AI tutoring, real-time query debugging, interactive interview preparation, and cloud progress tracking.
 
 ---
@@ -183,4 +192,7 @@ npm start
 - **Institution**: Malla Reddy College of Engineering and Technology (MRCET)
 - **Specialization**: Computer Science & Engineering
 - **Focus Areas**: Relational Database Design, SQL Query Optimization, Full-Stack Development
+- **Email**: [sithaambadipudi5@gmail.com](mailto:sithaambadipudi5@gmail.com)
+- **Phone**: +91 9701691282
 - **Location**: Hyderabad, Telangana, India
+- **Live Platform**: [https://ais-pre-z2h4bofprah275lmufmu3s-460816146050.asia-southeast1.run.app](https://ais-pre-z2h4bofprah275lmufmu3s-460816146050.asia-southeast1.run.app)
