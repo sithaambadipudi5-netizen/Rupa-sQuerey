@@ -4,6 +4,7 @@ import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ToastContainer } from './components/common/ToastContainer';
 import { AiTutorChat } from './components/ai/AiTutorChat';
+import { FeedbackModal } from './components/feedback/FeedbackModal';
 
 // Page Views
 import { LandingHome } from './pages/LandingHome';
@@ -20,6 +21,9 @@ import { RoadmapView } from './pages/RoadmapView';
 import { AchievementsView } from './pages/AchievementsView';
 import { AdminView } from './pages/AdminView';
 import { AboutAuthorView } from './pages/AboutAuthorView';
+import { LoginView } from './pages/LoginView';
+import { RegisterView } from './pages/RegisterView';
+import { FeedbackView } from './pages/FeedbackView';
 
 const MainApp: React.FC = () => {
   // Path state with browser history synchronization
@@ -38,6 +42,9 @@ const MainApp: React.FC = () => {
     error: '',
     dbName: 'university_db',
   });
+
+  // Global Feedback Modal state
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
   const navigate = (path: string) => {
     window.history.pushState({}, '', path);
@@ -61,6 +68,20 @@ const MainApp: React.FC = () => {
   // Simple Router
   const renderCurrentPage = () => {
     const path = currentPath.split('?')[0];
+
+    // Auth Routes
+    if (path === '/login' || path === '/signin') {
+      return <LoginView navigate={navigate} />;
+    }
+
+    if (path === '/register' || path === '/signup') {
+      return <RegisterView navigate={navigate} />;
+    }
+
+    // Feedback Route
+    if (path === '/feedback' || path === '/contact') {
+      return <FeedbackView navigate={navigate} />;
+    }
 
     // Module / Lesson deep link handling
     if (path.startsWith('/courses')) {
@@ -139,7 +160,7 @@ const MainApp: React.FC = () => {
     }
 
     if (path.startsWith('/about')) {
-      return <AboutAuthorView />;
+      return <AboutAuthorView navigate={navigate} onOpenFeedback={() => setIsFeedbackOpen(true)} />;
     }
 
     if (path === '/ai-tutor') {
@@ -149,7 +170,7 @@ const MainApp: React.FC = () => {
           <p className="text-xs text-slate-500">Your AI Tutor is accessible globally across all playgrounds and lessons.</p>
           <button
             onClick={() => setIsAiTutorOpen(true)}
-            className="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md"
+            className="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md cursor-pointer"
           >
             Open AI Tutor Assistant Panel
           </button>
@@ -162,6 +183,7 @@ const MainApp: React.FC = () => {
         <DashboardView
           navigate={navigate}
           onOpenAiTutor={() => setIsAiTutorOpen(true)}
+          onOpenFeedback={() => setIsFeedbackOpen(true)}
         />
       );
     }
@@ -181,13 +203,20 @@ const MainApp: React.FC = () => {
         currentPath={currentPath}
         navigate={navigate}
         onOpenAiTutor={() => setIsAiTutorOpen(true)}
+        onOpenFeedback={() => setIsFeedbackOpen(true)}
       />
 
       <main className="flex-1">
         {renderCurrentPage()}
       </main>
 
-      <Footer navigate={navigate} />
+      <Footer navigate={navigate} onOpenFeedback={() => setIsFeedbackOpen(true)} />
+
+      {/* Global Feedback Modal */}
+      <FeedbackModal
+        isOpen={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+      />
 
       {/* Global AI SQL Tutor Sliding Assistant */}
       <AiTutorChat

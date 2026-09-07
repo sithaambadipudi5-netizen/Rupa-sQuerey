@@ -14,7 +14,9 @@ import {
   Bot, 
   Code2, 
   TrendingUp, 
-  Briefcase 
+  Briefcase,
+  Phone,
+  GraduationCap
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { COURSE_MODULES } from '../data/courses';
@@ -26,7 +28,7 @@ interface LandingHomeProps {
 }
 
 export const LandingHome: React.FC<LandingHomeProps> = ({ navigate, onOpenAiTutor }) => {
-  const { user } = useApp();
+  const { user, authorPhoto } = useApp();
 
   return (
     <div className="space-y-16 pb-16">
@@ -309,31 +311,57 @@ export const LandingHome: React.FC<LandingHomeProps> = ({ navigate, onOpenAiTuto
 
       {/* Author Tribute Banner - Professional Polish Executive Card */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl bg-indigo-700 dark:bg-indigo-950 text-white p-8 sm:p-10 shadow-lg shadow-indigo-100 dark:shadow-none border border-indigo-600/40 relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-          <div className="max-w-3xl space-y-3">
-            <div className="inline-flex items-center gap-2 bg-white/10 w-fit px-3.5 py-1 rounded-full text-xs font-semibold backdrop-blur-xs">
-              <Award className="w-3.5 h-3.5 text-amber-300" />
-              <span>Created with Dedication by Ambadipudi Rupavani</span>
+        <div className="rounded-3xl bg-gradient-to-br from-indigo-800 via-indigo-900 to-slate-950 text-white p-8 sm:p-10 shadow-xl border border-indigo-700/60 relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-8">
+          
+          {/* Author Headshot & Details */}
+          <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shrink-0 border-2 border-indigo-300/40 shadow-lg">
+              <img
+                src={authorPhoto}
+                alt="Ambadipudi Rupavani"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-top"
+              />
             </div>
-            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Empowering the Next Generation of Database Engineers
-            </h3>
-            <p className="text-sm text-indigo-100 leading-relaxed">
-              "RUPA's Query was built on a simple conviction: SQL is not merely about writing syntax; it is about thinking in relational sets, optimizing data access, and turning raw records into actionable enterprise intelligence."
-            </p>
+            <div className="space-y-2 max-w-xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1.5 bg-white/10 w-fit px-3 py-0.5 rounded-full text-xs font-semibold backdrop-blur-xs">
+                  <Award className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Created by Ambadipudi Rupavani</span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 bg-indigo-500/30 border border-indigo-400/30 w-fit px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-indigo-200">
+                  <GraduationCap className="w-3 h-3 text-indigo-300" />
+                  <span>Student at MRCET</span>
+                </div>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-bold tracking-tight">
+                Empowering the Next Generation of Database Engineers
+              </h3>
+              <p className="text-xs sm:text-sm text-indigo-100/90 leading-relaxed">
+                "RUPA's Query was built on a simple conviction: SQL is not merely about writing syntax; it is about thinking in relational sets, optimizing data access, and turning raw records into actionable intelligence."
+              </p>
+            </div>
           </div>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 w-full lg:w-auto">
+            <a
+              href="tel:9701691282"
+              className="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-colors text-center flex items-center justify-center gap-1.5"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>+91 9701691282</span>
+            </a>
             <button
               onClick={() => navigate('/about')}
-              className="bg-white hover:bg-indigo-50 text-indigo-700 px-6 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-colors text-center"
+              className="bg-white hover:bg-indigo-50 text-indigo-950 px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-colors text-center cursor-pointer"
             >
-              Author Vision & Bio
+              Profile & Bio
             </button>
             <a
               href="mailto:ambadipudirupavani28@gmail.com"
-              className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-xl font-bold text-sm border border-indigo-400/60 transition-colors text-center"
+              className="bg-indigo-600/80 hover:bg-indigo-600 text-white px-4 py-2.5 rounded-xl font-bold text-xs border border-indigo-400/40 transition-colors text-center"
             >
-              Contact Creator
+              Email
             </a>
           </div>
         </div>

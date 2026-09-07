@@ -2,6 +2,21 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { UserProfile, UserRole } from '../types';
 import { loadUserProfile, saveUserProfile } from '../services/storageService';
+import { 
+  auth, 
+  db, 
+  googleProvider, 
+  signInWithPopup, 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword,
+  updateProfile,
+  signOut as firebaseSignOut,
+  onAuthStateChanged,
+  doc,
+  getDoc,
+  setDoc,
+  FirebaseUser
+} from '../services/firebase';
 
 interface ToastMessage {
   id: string;
@@ -12,6 +27,8 @@ interface ToastMessage {
 
 interface AppContextType {
   user: UserProfile;
+  firebaseUser: FirebaseUser | null;
+  authLoading: boolean;
   theme: 'dark' | 'light';
   toggleTheme: () => void;
   setRole: (role: UserRole) => void;
@@ -25,21 +42,50 @@ interface AppContextType {
   deleteNote: (id: string) => void;
   editNote: (id: string, title: string, content: string) => void;
   resetProgress: () => void;
+  loginWithGoogle: () => Promise<void>;
+  loginWithEmail: (email: string, pass: string) => Promise<void>;
+  registerWithEmail: (email: string, pass: string, name: string) => Promise<void>;
+  logout: () => Promise<void>;
   toasts: ToastMessage[];
   showToast: (type: 'success' | 'error' | 'info', title: string, message: string) => void;
   removeToast: (id: string) => void;
   triggerConfetti: () => void;
+  authorPhoto: string;
+  updateAuthorPhoto: (dataUrl: string) => Promise<boolean>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile>(() => loadUserProfile());
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const saved = localStorage.getItem('rupa_query_theme');
     return (saved as 'dark' | 'light') || 'dark';
   });
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [authorPhoto, setAuthorPhoto] = useState<string>(() => {
+    return localStorage.getItem('rupas_author_photo') || '/rupavani_profile.jpg';
+  });
+
+  const updateAuthorPhoto = async (dataUrl: string): Promise<boolean> => {
+    try {
+      setAuthorPhoto(dataUrl);
+      localStorage.setItem('rupas_author_photo', dataUrl);
+      await fetch('/api/upload-profile-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataUrl }),
+      });
+      showToast('success', 'Photo Updated', 'Original picture set successfully across the website.');
+      return true;
+    } catch (err) {
+      console.warn('Could not persist to server:', err);
+      showToast('success', 'Photo Updated', 'Picture updated in your browser session.');
+      return true;
+    }
+  };
 
   // Apply dark/light class to html element
   useEffect(() => {
@@ -52,10 +98,68 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('rupa_query_theme', theme);
   }, [theme]);
 
-  // Persist user profile changes
+  // Listen to Firebase Auth changes & sync with Firestore
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      setFirebaseUser(fbUser);
+      if (fbUser) {
+        try {
+          const userRef = doc(db, 'users', fbUser.uid);
+          const docSnap = await getDoc(userRef);
+          
+          if (docSnap.exists()) {
+            const cloudData = docSnap.data() as Partial<UserProfile>;
+            setUser((prev) => {
+              const merged: UserProfile = {
+                ...prev,
+                ...cloudData,
+                id: fbUser.uid,
+                email: fbUser.email || prev.email,
+                name: fbUser.displayName || cloudData.name || prev.name,
+                avatarUrl: fbUser.photoURL || undefined,
+              };
+              saveUserProfile(merged);
+              return merged;
+            });
+          } else {
+            // New user registration doc creation
+            const initialDoc: UserProfile = {
+              ...user,
+              id: fbUser.uid,
+              name: fbUser.displayName || user.name || 'SQL Learner',
+              email: fbUser.email || user.email,
+              avatarUrl: fbUser.photoURL || undefined,
+            };
+            await setDoc(userRef, initialDoc, { merge: true });
+            setUser(initialDoc);
+            saveUserProfile(initialDoc);
+          }
+        } catch (e) {
+          console.warn('Firestore user fetch failed, using local profile state', e);
+        }
+      }
+      setAuthLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Persist user profile changes to local storage & Firestore if signed in
   useEffect(() => {
     saveUserProfile(user);
-  }, [user]);
+
+    if (firebaseUser && !authLoading) {
+      const syncToCloud = async () => {
+        try {
+          const userRef = doc(db, 'users', firebaseUser.uid);
+          await setDoc(userRef, user, { merge: true });
+        } catch (e) {
+          console.warn('Could not sync user profile to Firestore:', e);
+        }
+      };
+      syncToCloud();
+    }
+  }, [user, firebaseUser, authLoading]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -83,6 +187,92 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
     } catch (e) {
       console.log('Confetti trigger', e);
+    }
+  };
+
+  const loginWithGoogle = async () => {
+    setAuthLoading(true);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const fbUser = result.user;
+      const userRef = doc(db, 'users', fbUser.uid);
+      const docSnap = await getDoc(userRef);
+      
+      let profileData: UserProfile;
+      if (docSnap.exists()) {
+        profileData = {
+          ...user,
+          ...(docSnap.data() as UserProfile),
+          id: fbUser.uid,
+          name: fbUser.displayName || 'SQL Learner',
+          email: fbUser.email || '',
+          avatarUrl: fbUser.photoURL || undefined,
+        };
+      } else {
+        profileData = {
+          ...user,
+          id: fbUser.uid,
+          name: fbUser.displayName || 'SQL Learner',
+          email: fbUser.email || '',
+          avatarUrl: fbUser.photoURL || undefined,
+        };
+        await setDoc(userRef, profileData);
+      }
+      setUser(profileData);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const loginWithEmail = async (email: string, pass: string) => {
+    setAuthLoading(true);
+    try {
+      const res = await signInWithEmailAndPassword(auth, email, pass);
+      const fbUser = res.user;
+      const userRef = doc(db, 'users', fbUser.uid);
+      const docSnap = await getDoc(userRef);
+      if (docSnap.exists()) {
+        setUser({
+          ...user,
+          ...(docSnap.data() as UserProfile),
+          id: fbUser.uid,
+          email: fbUser.email || email,
+        });
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const registerWithEmail = async (email: string, pass: string, name: string) => {
+    setAuthLoading(true);
+    try {
+      const res = await createUserWithEmailAndPassword(auth, email, pass);
+      const fbUser = res.user;
+      await updateProfile(fbUser, { displayName: name });
+      
+      const newProfile: UserProfile = {
+        ...user,
+        id: fbUser.uid,
+        name: name,
+        email: email,
+      };
+      
+      const userRef = doc(db, 'users', fbUser.uid);
+      await setDoc(userRef, newProfile);
+      setUser(newProfile);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await firebaseSignOut(auth);
+      showToast('info', 'Logged Out', 'You have been safely signed out.');
+    } catch (e: any) {
+      console.error('Logout error', e);
+      showToast('error', 'Logout Error', e.message || 'Failed to sign out.');
     }
   };
 
@@ -219,6 +409,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         user,
+        firebaseUser,
+        authLoading,
         theme,
         toggleTheme,
         setRole,
@@ -232,10 +424,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteNote,
         editNote,
         resetProgress,
+        loginWithGoogle,
+        loginWithEmail,
+        registerWithEmail,
+        logout,
         toasts,
         showToast,
         removeToast,
         triggerConfetti,
+        authorPhoto,
+        updateAuthorPhoto,
       }}
     >
       {children}
